@@ -1,0 +1,578 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:,">
+<title>云朵小餐厅</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--lav:#c7b3f2;--lav2:#a98fe0;--cream:#fff7e8;--wood:#b5794a;--wood2:#8a5a34;--pink:#ff9eb5;--ink:#5a4460}
+body{margin:0;font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;background:linear-gradient(180deg,#bfe3f5,#e8f6e9 55%,#cdeecb);color:var(--ink);padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+button{font-family:inherit;cursor:pointer;border:none}
+#app{max-width:540px;margin:0 auto;padding:8px 8px 14px}
+/* HUD */
+#hud{display:flex;gap:6px;align-items:stretch;margin-bottom:6px}
+.pill{background:#fffdf6;border:2px solid #f0dcb8;border-radius:14px;padding:5px 10px;font-weight:800;font-size:14px;display:flex;align-items:center;gap:4px;box-shadow:0 2px 0 #e8d3ac;min-height:40px}
+.pill small{font-weight:600;color:#a08a6a;font-size:11px}
+#hud .sp{flex:1}
+.hbtn{background:#fffdf6;border:2px solid #f0dcb8;border-radius:14px;min-width:44px;min-height:40px;font-size:18px;box-shadow:0 2px 0 #e8d3ac}
+.hbtn:active{transform:translateY(2px);box-shadow:none}
+#daybar{background:#fffdf6;border:2px solid #f0dcb8;border-radius:14px;padding:6px 10px;margin-bottom:6px;box-shadow:0 2px 0 #e8d3ac}
+#daybar .row{display:flex;justify-content:space-between;font-size:13px;font-weight:700}
+#timerTrack{height:10px;background:#f3e6cf;border-radius:6px;margin-top:4px;overflow:hidden}
+#timerFill{height:100%;width:100%;background:linear-gradient(90deg,#ffb84d,#ff8fa3);border-radius:6px;transition:width .2s linear}
+#goalFill{height:100%;width:0;background:linear-gradient(90deg,#7ed491,#3fbf72);border-radius:6px;transition:width .3s}
+/* Street */
+#street{position:relative;height:78px;border-radius:16px 16px 0 0;overflow:hidden;background:linear-gradient(180deg,#ffe9c9 0 46%,#cfd6e8 46% 100%);border:3px solid var(--wood);border-bottom:none}
+.shopfront{position:absolute;top:0;height:52px;border-radius:0 0 6px 6px}
+.sf1{left:2%;width:34%;background:#f7d9b0}.sf2{right:2%;width:36%;background:#f3c6c6}
+.roof{position:absolute;top:0;left:-4%;width:108%;height:16px;background:repeating-linear-gradient(90deg,#7d8aa8 0 14px,#6b7a99 14px 28px);border-radius:0 0 8px 8px}
+.awning{position:absolute;top:16px;left:4%;width:92%;height:12px;background:repeating-linear-gradient(90deg,#ff8fa3 0 16px,#fff3e0 16px 32px);border-radius:0 0 8px 8px}
+.win{position:absolute;top:32px;width:26%;height:18px;background:#fff2c4;border:2px solid var(--wood);border-radius:4px}
+.tree{position:absolute;left:39%;top:6px;font-size:38px;filter:drop-shadow(0 3px 2px rgba(0,0,0,.15))}
+.signboard{position:absolute;left:47%;top:34px;background:#fff3d6;border:2px solid var(--wood);border-radius:8px;padding:2px 7px;font-size:12px;font-weight:900;color:#c46a2b;transform:rotate(-3deg)}
+.passer{position:absolute;bottom:4px;transition:none;will-change:left}
+.lantern{position:absolute;top:18px;font-size:16px}
+/* Room */
+#room{position:relative;height:clamp(390px,54dvh,560px);border:3px solid var(--wood);border-radius:0 0 16px 16px;overflow:hidden;background:#f6ecd9}
+#wall{position:absolute;left:0;right:0;top:0;height:150px;background:linear-gradient(180deg,#d3c0f7,#bda6ee);border-bottom:6px solid var(--wood)}
+#wall:before{content:"";position:absolute;left:0;right:0;bottom:0;height:26px;background:radial-gradient(circle at 20px -6px,transparent 22px,#e6dbfc 23px);background-size:44px 26px;opacity:.8}
+.wallwin{position:absolute;top:22px;width:52px;height:62px;background:#fff6d8;border:4px solid #e8c48a;border-radius:8px;font-size:20px;display:flex;align-items:center;justify-content:center}
+.moon{position:absolute;top:30px;left:24%;font-size:34px;filter:drop-shadow(0 0 8px #ffe9a3)}
+.wallsign{position:absolute;top:14px;left:50%;transform:translateX(-50%);background:#fff3d6;border:2px solid var(--wood);border-radius:10px;padding:3px 14px;font-weight:900;color:#9a5a2e;font-size:15px;letter-spacing:2px}
+#door{position:absolute;top:34px;right:14px;width:56px;height:112px;background:linear-gradient(180deg,#e9defc,#cbb6f5);border:4px solid #9a7fd4;border-radius:28px 28px 6px 6px}
+#door:before{content:"⭐";position:absolute;top:-14px;left:50%;transform:translateX(-50%);font-size:18px}
+#door:after{content:"";position:absolute;top:44px;left:8px;right:8px;height:40px;background:#fff8e2;border-radius:16px 16px 4px 4px;border:2px solid #b79ce8}
+#floor{position:absolute;left:0;right:0;top:150px;bottom:44px;background:
+ repeating-linear-gradient(45deg,rgba(190,120,80,.13) 0 26px,transparent 26px 52px),
+ repeating-linear-gradient(-45deg,rgba(190,120,80,.13) 0 26px,transparent 26px 52px),#f3e7d2}
+/* Kitchen */
+#kitchen{position:absolute;left:3%;right:22%;top:104px;height:86px;z-index:5}
+#counter{position:absolute;left:0;right:0;bottom:0;height:34px;background:linear-gradient(180deg,#e2d4fb,#c3aef0);border:3px solid #9a7fd4;border-radius:10px}
+#counter:before{content:"✦ ✦ ✦ ✦ ✦ ✦";position:absolute;inset:4px;text-align:center;color:#fff;font-size:13px;letter-spacing:14px}
+.stove{position:absolute;bottom:2px;width:64px;height:64px;background:none;padding:0;z-index:6}
+.stove .pan{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:52px;height:26px;background:#5a5a6e;border-radius:6px 6px 22px 22px;border:3px solid #3d3d4d}
+.stove .food{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);font-size:24px;display:none}
+.stove.cooking .food{display:block;animation:bob .5s infinite alternate}
+.flame{position:absolute;bottom:-6px;left:50%;transform:translateX(-50%);font-size:16px;display:none}
+.stove.cooking .flame{display:block;animation:flick .25s infinite alternate}
+.steam{position:absolute;bottom:38px;left:50%;font-size:15px;opacity:0}
+.stove.cooking .steam{animation:steam 1.1s infinite}
+.cookbar{position:absolute;top:-8px;left:2px;right:2px;height:8px;background:#fff;border:2px solid #d9c8a8;border-radius:5px;overflow:hidden;display:none}
+.stove.cooking .cookbar{display:block}
+.cookbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffb84d,#ff7d9c)}
+@keyframes bob{from{transform:translateX(-50%) translateY(0)}to{transform:translateX(-50%) translateY(-3px)}}
+@keyframes flick{from{transform:translateX(-50%) scale(.85)}to{transform:translateX(-50%) scale(1.15)}}
+@keyframes steam{0%{opacity:0;transform:translate(-50%,0)}40%{opacity:.9}100%{opacity:0;transform:translate(-30%,-22px)}}
+.chef{position:absolute;bottom:52px;z-index:4;animation:chefBob 1.6s ease-in-out infinite alternate}
+@keyframes chefBob{from{transform:translateY(0)}to{transform:translateY(-3px)}}
+/* Chibi */
+.chibi{width:44px;height:58px;position:relative;pointer-events:none}
+.chibi .head{position:absolute;top:6px;left:50%;transform:translateX(-50%);width:34px;height:32px;background:#ffe3c9;border-radius:50%;z-index:2}
+.chibi .hair{position:absolute;top:2px;left:50%;transform:translateX(-50%);width:38px;height:22px;border-radius:20px 20px 8px 8px;z-index:3}
+.chibi .hair:before,.chibi .hair:after{content:"";position:absolute;top:12px;width:9px;height:20px;background:inherit;border-radius:6px}
+.chibi .hair:before{left:-3px}.chibi .hair:after{right:-3px}
+.chibi .eyes{position:absolute;top:20px;left:50%;transform:translateX(-50%);width:18px;height:5px;z-index:4;background:radial-gradient(circle 2.6px at 3px 2.5px,#43303f 98%,transparent),radial-gradient(circle 2.6px at 15px 2.5px,#43303f 98%,transparent)}
+.chibi .blush{position:absolute;top:25px;left:50%;transform:translateX(-50%);width:26px;height:6px;z-index:4;background:radial-gradient(ellipse 5px 3px at 4px 3px,rgba(255,140,160,.75) 98%,transparent),radial-gradient(ellipse 5px 3px at 22px 3px,rgba(255,140,160,.75) 98%,transparent)}
+.chibi .body{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:30px;height:24px;border-radius:12px 12px 7px 7px;z-index:1}
+.chibi .hat{position:absolute;top:-12px;left:50%;transform:translateX(-50%);width:34px;height:22px;background:#fff;border-radius:16px 16px 5px 5px;z-index:5;box-shadow:inset 0 -5px 0 #eee}
+.chibi .hat:before{content:"";position:absolute;bottom:-4px;left:3px;right:3px;height:8px;background:#fff;border-radius:4px;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.chibi .apron{position:absolute;bottom:2px;left:50%;transform:translateX(-50%);width:20px;height:17px;background:#fff;border-radius:5px;z-index:2}
+.chibi.flip{transform:scaleX(-1)}
+/* Tables */
+.tableWrap{position:absolute;width:104px;height:96px;transform:translate(-50%,-50%);background:none;padding:0;z-index:3}
+.rug{position:absolute;inset:8px 2px;background:repeating-linear-gradient(45deg,#c96f4a 0 10px,#b85c38 10px 20px);border:3px solid #9c4f2e;border-radius:10px;opacity:.85}
+.ttop{position:absolute;top:22px;left:50%;transform:translateX(-50%);width:64px;height:48px;background:linear-gradient(180deg,#fff,#efe6fd);border:3px solid #c9b3ec;border-radius:10px;box-shadow:0 5px 0 rgba(140,100,60,.25)}
+.ttop:before{content:"✦";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#cbb6f5;font-size:17px}
+.tfood{position:absolute;top:26px;left:50%;transform:translateX(-50%);font-size:27px;display:none;z-index:2}
+.tableWrap.eating .tfood{display:block}
+.chair{position:absolute;top:30px;width:22px;height:30px;background:#b79ce8;border:2px solid #9678d6;border-radius:8px 8px 4px 4px}
+.chair.l{left:2px}.chair.r{right:2px}
+.tableWrap.locked{opacity:.55}
+.tableWrap.locked .ttop{background:#e8e0d2;border-color:#cbb894}
+.lockTag{position:absolute;top:34px;left:50%;transform:translateX(-50%);background:#8a5a34;color:#fff;font-size:11px;font-weight:800;border-radius:9px;padding:2px 8px;z-index:3;white-space:nowrap}
+/* Customers */
+.cust{position:absolute;width:52px;height:72px;transform:translate(-50%,-100%);z-index:8;transition:left 1.1s ease-in-out,top 1.1s ease-in-out;background:none;padding:0}
+.cust .chibi{margin:14px auto 0}
+.cust.walking .chibi{animation:walkBob .28s infinite alternate}
+@keyframes walkBob{from{transform:translateY(0) rotate(-2deg)}to{transform:translateY(-4px) rotate(2deg)}}
+.bubble{position:absolute;top:-26px;left:50%;transform:translateX(-50%);background:#fff;border:2.5px solid #f0c987;border-radius:14px;min-width:46px;height:42px;display:none;align-items:center;justify-content:center;font-size:24px;box-shadow:0 3px 6px rgba(120,80,40,.2);z-index:9}
+.bubble:after{content:"";position:absolute;bottom:-8px;left:50%;transform:translateX(-50%);border:5px solid transparent;border-top-color:#f0c987;border-bottom:none}
+.cust.showBubble .bubble{display:flex;animation:pop .3s}
+.cust.ready .bubble{border-color:#3fbf72;box-shadow:0 0 0 4px rgba(63,191,114,.35)}
+@keyframes pop{from{transform:translateX(-50%) scale(.4)}to{transform:translateX(-50%) scale(1)}}
+@keyframes bounce{from{transform:translateX(-50%) translateY(0)}to{transform:translateX(-50%) translateY(-6px)}}
+.patience{position:absolute;top:20px;left:50%;transform:translateX(-50%);width:44px;height:7px;background:#fff;border:1.5px solid #e0cfa8;border-radius:5px;overflow:hidden;display:none;z-index:9}
+.cust.showBubble .patience{display:block}
+.patience i{display:block;height:100%;background:#7ed491}
+.mood{position:absolute;top:-30px;left:50%;transform:translateX(-50%);font-size:24px;display:none;z-index:9}
+.cust.moodOn .mood{display:block;animation:pop .3s}
+.heart{position:absolute;font-size:16px;z-index:20;pointer-events:none;animation:floatUp 1.3s ease-out forwards}
+@keyframes floatUp{to{transform:translateY(-52px) scale(1.3);opacity:0}}
+.coinFly{position:absolute;font-weight:900;color:#e8930c;font-size:17px;z-index:20;pointer-events:none;text-shadow:0 1px 0 #fff;animation:floatUp 1.2s ease-out forwards}
+/* Decor */
+.plant{position:absolute;font-size:34px;z-index:2;filter:drop-shadow(0 3px 2px rgba(0,0,0,.15))}
+.lamp{position:absolute;font-size:26px;z-index:2;filter:drop-shadow(0 0 9px #ffe1a0)}
+#flowers{position:absolute;left:0;right:0;bottom:0;height:46px;background:linear-gradient(180deg,#9fdc8f,#79c96e);display:flex;align-items:flex-end;justify-content:space-around;font-size:25px;padding-bottom:2px;z-index:6;border-top:4px solid var(--wood)}
+#waiterEl{position:absolute;z-index:9;transform:translate(-50%,-100%);transition:left .8s ease-in-out,top .8s ease-in-out;display:none}
+#waiterEl .chibi{animation:walkBob .28s infinite alternate}
+/* Bottom */
+#hint{background:#fffdf6;border:2px solid #f0dcb8;border-radius:14px;padding:8px 12px;margin-top:7px;font-size:14px;font-weight:700;text-align:center;min-height:40px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 0 #e8d3ac}
+#tray{display:flex;gap:7px;margin-top:7px;min-height:52px}
+.trayChip{flex:1;background:#eaffef;border:2.5px solid #3fbf72;border-radius:14px;font-size:15px;font-weight:800;padding:6px;min-height:52px;color:#22703f;box-shadow:0 3px 0 #2c9e57}
+@keyframes bounce2{from{transform:translateY(0)}to{transform:translateY(-3px)}}
+.trayEmpty{flex:1;border:2px dashed #dcc9a4;border-radius:14px;color:#b39b72;font-size:13px;display:flex;align-items:center;justify-content:center;padding:6px;text-align:center;background:rgba(255,253,246,.7)}
+#actions{display:flex;gap:7px;margin-top:7px}
+.abtn{flex:1;border-radius:15px;padding:11px 6px;font-size:15px;font-weight:900;color:#fff;min-height:50px;box-shadow:0 3px 0 rgba(0,0,0,.18)}
+.abtn:active{transform:translateY(2px);box-shadow:none}
+#shopBtn{background:linear-gradient(180deg,#ffab5e,#f2822e)}
+#menuBtn{background:linear-gradient(180deg,#b79ce8,#8f6fd8)}
+#cookBtn{background:linear-gradient(180deg,#ff9eb5,#f26d8d)}
+/* Modals */
+.overlay{position:fixed;inset:0;background:rgba(70,45,80,.5);display:none;align-items:flex-end;justify-content:center;z-index:50}
+.overlay.on{display:flex}
+.sheet{background:#fffaf0;width:100%;max-width:540px;max-height:86vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 16px calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+.sheet h2{margin:0 0 4px;font-size:21px}
+.sheet .sub{color:#a08a6a;font-size:13px;margin-bottom:12px}
+.shopItem{display:flex;gap:11px;align-items:center;background:#fff;border:2px solid #f0dcb8;border-radius:16px;padding:11px;margin-bottom:9px}
+.shopItem .ic{font-size:32px}
+.shopItem .tt{font-weight:900;font-size:15px}
+.shopItem .dd{font-size:12.5px;color:#a08a6a;margin-top:2px;line-height:1.45}
+.buyBtn{margin-left:auto;background:linear-gradient(180deg,#ffb84d,#f2822e);color:#fff;font-weight:900;border-radius:12px;padding:10px 13px;min-height:44px;font-size:14px;white-space:nowrap;box-shadow:0 3px 0 rgba(0,0,0,.15)}
+.buyBtn:disabled{background:#ddd3c0;box-shadow:none;color:#9a8a70}
+.dishGrid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.dishCard{background:#fff;border:2px solid #f0dcb8;border-radius:16px;padding:12px;text-align:center}
+.dishCard .ic{font-size:38px}
+.dishCard .nm{font-weight:900;margin:3px 0}
+.dishCard .mt{font-size:12.5px;color:#a08a6a;line-height:1.5}
+.dishCard.locked{opacity:.55;filter:grayscale(.7)}
+.closeBtn{width:100%;background:#efe3fb;color:#6b4fa8;font-weight:900;border-radius:14px;padding:13px;font-size:15px;min-height:48px;margin-top:6px}
+.settleRow{display:flex;justify-content:space-between;padding:9px 4px;border-bottom:1.5px dashed #ecd9b4;font-size:15px;font-weight:700}
+.bigStars{font-size:36px;text-align:center;letter-spacing:5px;margin:8px 0}
+#toast{position:fixed;left:50%;top:16%;transform:translate(-50%,-16px);background:#5a4460;color:#fff;font-weight:800;padding:11px 20px;border-radius:16px;z-index:80;opacity:0;pointer-events:none;transition:.3s;font-size:15px;text-align:center;max-width:88vw;box-shadow:0 8px 22px rgba(0,0,0,.25)}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+@media(max-height:760px){#street{height:66px}}
+@media(min-width:700px){#room{height:580px}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="hud">
+    <div class="pill">🪙 <span id="coins">0</span></div>
+    <div class="pill">⭐ Lv.<span id="level">1</span></div>
+    <div class="sp"></div>
+    <button class="hbtn" id="soundBtn" aria-label="声音">🔊</button>
+    <button class="hbtn" id="pauseBtn" aria-label="暂停">⏸️</button>
+  </div>
+  <div id="daybar">
+    <div class="row"><span>🌤️ 第 <span id="dayNum">1</span> 天营业</span><span id="clock">09:00</span><span>🎯 目标 <span id="goalNow">0</span>/<span id="goalNum">100</span> 🪙</span></div>
+    <div id="timerTrack"><div id="timerFill"></div></div>
+    <div id="timerTrack" style="margin-top:4px;height:8px"><div id="goalFill"></div></div>
+  </div>
+
+  <div id="street">
+    <div class="shopfront sf1"><div class="roof"></div><div class="awning"></div><div class="win" style="left:8%"></div><div class="win" style="right:8%"></div></div>
+    <div class="shopfront sf2"><div class="roof"></div><div class="awning" style="background:repeating-linear-gradient(90deg,#8fd0c5 0 16px,#fff3e0 16px 32px)"></div><div class="win" style="left:8%"></div><div class="win" style="right:8%"></div></div>
+    <div class="tree">🌳</div>
+    <div class="lantern" style="left:36%">🏮</div>
+    <div class="signboard">☁️ 云朵小餐厅</div>
+    <div id="passers"></div>
+  </div>
+
+  <div id="room">
+    <div id="wall">
+      <div class="wallwin" style="left:16px">🪟</div>
+      <div class="moon">🌙</div>
+      <div class="wallsign">云 朵 厨 房</div>
+      <div class="wallwin" style="left:66%">🌿</div>
+    </div>
+    <div id="door"></div>
+    <div id="floor"></div>
+    <div id="kitchen">
+      <div class="chef" style="left:12%" id="chef1"></div>
+      <div class="chef" style="left:52%" id="chef2"></div>
+      <div id="counter"></div>
+      <button class="stove" id="stove0" style="left:8%" aria-label="灶台一"><span class="cookbar"><i></i></span><span class="steam">💨</span><span class="food"></span><span class="pan"></span><span class="flame">🔥</span></button>
+      <button class="stove" id="stove1" style="left:48%" aria-label="灶台二"><span class="cookbar"><i></i></span><span class="steam">💨</span><span class="food"></span><span class="pan"></span><span class="flame">🔥</span></button>
+    </div>
+    <div id="decorLayer"></div>
+    <div id="tables"></div>
+    <div id="custLayer"></div>
+    <div id="waiterEl"></div>
+    <div id="flowers"><span>🌸</span><span>🌼</span><span>🌷</span><span>🌻</span><span>🌸</span><span>🌼</span><span>🌷</span><span>🌸</span></div>
+  </div>
+
+  <div id="hint">客人进门啦！点客人头顶的菜，厨师就开始做 👆</div>
+  <div id="tray"></div>
+  <div id="actions">
+    <button class="abtn" id="cookBtn">🔥 做下一道</button>
+    <button class="abtn" id="menuBtn">📖 菜单</button>
+    <button class="abtn" id="shopBtn">🛠️ 升级店铺</button>
+  </div>
+</div>
+
+<div class="overlay" id="shopOv"><div class="sheet">
+  <h2>🛠️ 升级店铺</h2><div class="sub">金币 <b id="shopCoins">0</b> 🪙 · 升级立刻生效，自动存档</div>
+  <div id="shopList"></div>
+  <button class="closeBtn" data-close="shopOv">关 闭</button>
+  <button class="closeBtn" id="resetBtn" style="background:#fde8e8;color:#b04a4a">重新开始（清空存档）</button>
+</div></div>
+
+<div class="overlay" id="menuOv"><div class="sheet">
+  <h2>📖 今日菜单</h2><div class="sub">升级店铺等级，解锁更贵的招牌菜</div>
+  <div class="dishGrid" id="dishGrid"></div>
+  <button class="closeBtn" data-close="menuOv">关 闭</button>
+</div></div>
+
+<div class="overlay" id="settleOv"><div class="sheet">
+  <h2 style="text-align:center">🌙 打烊啦 · 第 <span id="sDay">1</span> 天结算</h2>
+  <div class="bigStars" id="sStars">⭐⭐⭐</div>
+  <div id="settleRows"></div>
+  <button class="abtn" id="nextDayBtn" style="width:100%;background:linear-gradient(180deg,#ff9eb5,#f26d8d);margin-top:14px">🌤️ 开始下一天营业</button>
+</div></div>
+
+<div class="overlay" id="pauseOv"><div class="sheet" style="text-align:center">
+  <h2>⏸️ 休息一下</h2><div class="sub">餐厅暂停营业中，客人们都在乖乖等你</div>
+  <button class="abtn" id="resumeBtn" style="width:100%;background:linear-gradient(180deg,#7ed491,#3fbf72)">▶️ 继续营业</button>
+  <button class="closeBtn" data-close="pauseOv">先看看菜单/店铺（仍暂停）</button>
+</div></div>
+
+<div id="toast"></div>
+
+<script>
+"use strict";
+var DISHES=[
+ {id:0,name:"番茄炒蛋",icon:"🍅",price:18,cook:3,lv:1,desc:"家常下饭王"},
+ {id:1,name:"牛肉面",icon:"🍜",price:26,cook:4,lv:1,desc:"汤头熬足八小时"},
+ {id:2,name:"草莓蛋糕",icon:"🍰",price:30,cook:4,lv:2,desc:"少女心爆棚"},
+ {id:3,name:"珍珠奶茶",icon:"🧋",price:22,cook:3,lv:2,desc:"珍珠现煮 Q 弹"},
+ {id:4,name:"寿司拼盘",icon:"🍣",price:42,cook:6,lv:3,desc:"主厨亲手捏制"},
+ {id:5,name:"秘制烤鸡",icon:"🍗",price:48,cook:7,lv:4,desc:"外皮金黄酥脆"},
+ {id:6,name:"彩虹沙拉",icon:"🥗",price:34,cook:4,lv:5,desc:"清爽无负担"},
+ {id:7,name:"焦糖布丁",icon:"🍮",price:38,cook:5,lv:6,desc:"入口即化"}
+];
+var HAIR=["#4a3049","#8a5a34","#f2a7c3","#5b4a8a","#2e2e3e","#c46a4a","#7ab5a0","#e8b64c"];
+var CLOTH=["#ff9eb5","#8fd0c5","#b79ce8","#ffb84d","#7ab5e8","#f28b82","#a8d88a","#f2d06b"];
+var TABLE_POS=[{x:20,y:56},{x:50,y:52},{x:80,y:56},{x:20,y:79},{x:50,y:83},{x:80,y:79}];
+var DAY_LEN=95, SAVE_KEY="yunduo-restaurant-v1";
+
+var S={coins:80,level:1,xp:0,day:1,tables:4,stoveLv:0,waiter:false,decorLv:0,totalServed:0,sound:true};
+try{var raw=localStorage.getItem(SAVE_KEY);if(raw){var p=JSON.parse(raw);for(var k in S)if(p[k]!==undefined)S[k]=p[k];}}catch(e){}
+function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(S));}catch(e){}}
+
+var customers=[],stoves=[{cust:null,prog:0,dur:0},{cust:null,prog:0,dur:0}];
+var dayTime=DAY_LEN,dayEarned=0,dayServed=0,dayAngry=0,spawnIn=0.6,running=true,paused=false,dayEnding=false,custSeq=0;
+var $=function(id){return document.getElementById(id)};
+function goal(){return 100+(S.day-1)*40}
+function xpNeed(){return S.level*60}
+function unlocked(){return DISHES.filter(function(d){return d.lv<=S.level})}
+
+function chibi(hair,cloth,chef,flip){
+ return '<div class="chibi'+(flip?" flip":"")+'">'+(chef?'<div class="hat"></div>':'<div class="hair" style="background:'+hair+'"></div>')
+ +'<div class="head"></div><div class="eyes"></div><div class="blush"></div>'
+ +'<div class="body" style="background:'+cloth+'"></div>'+(chef?'<div class="apron"></div>':'')+'</div>';
+}
+$("chef1").innerHTML=chibi("#4a3049","#5a4460",true);
+$("chef2").innerHTML=chibi("#2e2e3e","#5a4460",true,true);
+$("waiterEl").innerHTML=chibi("#8a5a34","#3fbf72",false);
+
+/* audio */
+var AC=null;
+function beep(f,d,type){if(!S.sound)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume();
+ var o=AC.createOscillator(),g=AC.createGain();o.type=type||"sine";o.frequency.value=f;g.gain.setValueAtTime(.12,AC.currentTime);
+ g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+(d||.15));o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+(d||.15));}catch(e){}}
+function sndPop(){beep(660,.1)} function sndDone(){beep(880,.12);setTimeout(function(){beep(1174,.16)},90)}
+function sndCoin(){beep(1318,.1,"triangle");setTimeout(function(){beep(1760,.18,"triangle")},80)}
+function sndBad(){beep(220,.25,"sawtooth")}
+
+var toastTimer=null;
+function toast(msg){var t=$("toast");t.textContent=msg;t.classList.add("on");clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove("on")},2300)}
+function hint(msg){$("hint").textContent=msg}
+
+function renderHUD(){
+ $("coins").textContent=S.coins;$("level").textContent=S.level;$("dayNum").textContent=S.day;
+ $("goalNum").textContent=goal();$("goalNow").textContent=dayEarned;
+ $("goalFill").style.width=Math.min(100,dayEarned/goal()*100)+"%";
+ $("timerFill").style.width=Math.max(0,dayTime/DAY_LEN*100)+"%";
+ var mins=9*60+Math.round((1-dayTime/DAY_LEN)*12*60);
+ $("clock").textContent=String(Math.floor(mins/60)).padStart(2,"0")+":"+String(mins%60).padStart(2,"0");
+ $("soundBtn").textContent=S.sound?"🔊":"🔇";
+}
+function renderTables(){
+ var w=$("tables");w.innerHTML="";
+ TABLE_POS.forEach(function(pos,i){
+  var b=document.createElement("button");b.className="tableWrap";b.style.left=pos.x+"%";b.style.top=pos.y+"%";
+  b.setAttribute("aria-label","餐桌"+(i+1));
+  if(i>=S.tables){b.classList.add("locked");b.innerHTML='<div class="rug"></div><div class="ttop"></div><div class="lockTag">🔒 升级解锁</div>';}
+  else b.innerHTML='<div class="rug"></div><div class="chair l"></div><div class="chair r"></div><div class="ttop"></div><div class="tfood"></div>';
+  b.onclick=function(){
+    if(i>=S.tables){openShop();return;}
+    var c=customers.filter(function(x){return x.table===i})[0];
+    if(c)tapCustomer(c);else toast("这张桌子还空着，等客人来坐 🪑");
+  };
+  w.appendChild(b);
+ });
+}
+function tableEl(i){return $("tables").children[i]}
+function renderDecor(){
+ var d=$("decorLayer");var html='<span class="plant" style="left:6px;top:196px">🪴</span><span class="plant" style="right:6px;top:196px">🌿</span><span class="lamp" style="left:12px;top:330px">💡</span>';
+ if(S.decorLv>=1)html+='<span class="plant" style="left:44%;top:196px">🌱</span><span class="lamp" style="right:12px;top:330px">🏮</span>';
+ if(S.decorLv>=2)html+='<span class="plant" style="left:6px;top:440px">🌻</span><span class="plant" style="right:6px;top:440px">🌷</span><span class="lamp" style="left:46%;top:158px">✨</span>';
+ if(S.decorLv>=3)html+='<span class="plant" style="left:30%;top:452px">🌸</span><span class="plant" style="right:30%;top:452px">🌼</span><span class="lamp" style="left:6px;top:158px">🎐</span><span class="lamp" style="right:64px;top:158px">🎐</span>';
+ d.innerHTML=html;
+ $("waiterEl").style.display=S.waiter?"block":"none";
+ if(S.waiter&&!waiterBusy)placeWaiter(88,40);
+}
+var waiterBusy=false;
+function placeWaiter(x,y){var w=$("waiterEl");w.style.left=x+"%";w.style.top=y+"%"}
+
+/* passersby */
+function spawnPasser(){
+ var el=document.createElement("div");el.className="passer";
+ var dir=Math.random()<.5?1:-1;
+ el.innerHTML=chibi(HAIR[Math.floor(Math.random()*HAIR.length)],CLOTH[Math.floor(Math.random()*CLOTH.length)],false,dir<0);
+ el.style.transform="scale(.62)";el.style.transformOrigin="bottom center";
+ var x=dir>0?-12:104;el.style.left=x+"%";
+ $("passers").appendChild(el);
+ var iv=setInterval(function(){if(paused)return;x+=dir*0.55;el.style.left=x+"%";
+   if(x>112||x<-20){clearInterval(iv);el.remove();}},50);
+}
+setInterval(function(){if(!paused&&Math.random()<.8)spawnPasser()},3400);spawnPasser();setTimeout(spawnPasser,1200);
+
+/* customers */
+function freeTable(){for(var i=0;i<S.tables;i++){if(!customers.some(function(c){return c.table===i&&c.state!=="leave"}))return i;}return -1}
+function spawnCustomer(){
+ var t=freeTable();if(t<0)return;
+ var dish=unlocked()[Math.floor(Math.random()*unlocked().length)];
+ var c={id:++custSeq,table:t,dish:dish,state:"walk",patience:38,patienceMax:38,eatT:0,moodT:0};
+ var el=document.createElement("button");el.className="cust walking";
+ el.innerHTML='<div class="bubble">'+dish.icon+'</div><div class="patience"><i></i></div><div class="mood"></div>'
+   +chibi(HAIR[Math.floor(Math.random()*HAIR.length)],CLOTH[Math.floor(Math.random()*CLOTH.length)],false,Math.random()<.5);
+ el.style.left="91%";el.style.top="33%";
+ el.setAttribute("aria-label","客人，想吃"+dish.name);
+ el.onclick=function(){tapCustomer(c)};
+ $("custLayer").appendChild(el);c.el=el;customers.push(c);
+ requestAnimationFrame(function(){requestAnimationFrame(function(){
+   var pos=TABLE_POS[t];el.style.left=(pos.x-7)+"%";el.style.top=(pos.y+3)+"%";
+ });});
+ setTimeout(function(){if(c.state!=="walk")return;c.state="wait";el.classList.remove("walking");el.classList.add("showBubble");
+   sndPop();hint("客人想吃 "+dish.icon+" "+dish.name+"，点他头顶的菜开始做！");},1150);
+}
+function removeCust(c){
+ c.el.remove();customers=customers.filter(function(x){return x!==c});
+ var te=tableEl(c.table);if(te){te.classList.remove("eating");var f=te.querySelector(".tfood");if(f)f.textContent="";}
+ renderTray();
+}
+function leaveCust(c,happy){
+ c.state="leave";c.el.classList.remove("showBubble","ready");c.el.classList.add("walking","moodOn");
+ c.el.querySelector(".mood").textContent=happy?"😋":"💢";
+ c.el.style.left="91%";c.el.style.top="33%";
+ setTimeout(function(){removeCust(c)},1200);
+}
+function tapCustomer(c){
+ if(paused||!running)return;
+ if(c.state==="wait")startCook(c);
+ else if(c.state==="ready")serve(c);
+ else if(c.state==="cooking")toast("正在做 "+c.dish.icon+" "+c.dish.name+"，马上就好 🍳");
+ else if(c.state==="eat")toast("客人吃得正香 😋");
+}
+function freeStove(){for(var i=0;i<2;i++)if(!stoves[i].cust)return i;return -1}
+function startCook(c){
+ var si=freeStove();
+ if(si<0){toast("两个灶台都忙着呢，等一下下 🍳");sndBad();return false;}
+ var speed=1+S.stoveLv*0.3;
+ stoves[si]={cust:c,prog:0,dur:c.dish.cook/speed};
+ c.state="cooking";c.stove=si;
+ var el=$("stove"+si);el.classList.add("cooking");el.querySelector(".food").textContent=c.dish.icon;
+ el.querySelector(".cookbar i").style.width="0%";
+ c.el.querySelector(".bubble").textContent="🔥";
+ sndPop();hint("厨师开火啦！"+c.dish.icon+" "+c.dish.name+" 制作中…");
+ return true;
+}
+function cookNext(){
+ var waiting=customers.filter(function(c){return c.state==="wait"});
+ if(!waiting.length){toast("暂时没有客人在等菜 ☁️");return;}
+ if(!startCook(waiting[0]))return;
+}
+function finishCook(si){
+ var c=stoves[si].cust;stoves[si]={cust:null,prog:0,dur:0};
+ var el=$("stove"+si);el.classList.remove("cooking");
+ if(!c||c.state!=="cooking")return;
+ c.state="ready";c.el.classList.add("ready");c.el.querySelector(".bubble").textContent=c.dish.icon+"✔";
+ sndDone();renderTray();
+ hint(c.dish.icon+" "+c.dish.name+" 做好啦！点客人（或下方餐盘）上菜 👆");
+ if(S.waiter&&!waiterBusy){waiterBusy=true;
+   setTimeout(function(){if(c.state!=="ready"){waiterBusy=false;return;}
+     var pos=TABLE_POS[c.table];placeWaiter(pos.x+8,pos.y+2);
+     setTimeout(function(){if(c.state==="ready")serve(c);placeWaiter(88,40);waiterBusy=false;},850);
+   },500);
+ }
+}
+function serve(c){
+ if(c.state!=="ready")return;
+ c.state="eat";c.eatT=3.2;c.el.classList.remove("ready","showBubble");
+ var te=tableEl(c.table);if(te){te.classList.add("eating");te.querySelector(".tfood").textContent=c.dish.icon;}
+ sndPop();renderTray();
+ for(var i=0;i<3;i++)(function(i){setTimeout(function(){spawnFloat(c,"❤️","heart")},i*350)})(i);
+ hint("上菜成功！客人吃得好开心 ❤️");
+}
+function spawnFloat(c,txt,cls){
+ var s=document.createElement("span");s.className=cls;s.textContent=txt;
+ s.style.left=c.el.style.left;s.style.top="calc("+c.el.style.top+" - 70px)";
+ $("room").appendChild(s);setTimeout(function(){s.remove()},1300);
+}
+function payAndLeave(c){
+ var tipRatio=Math.max(0,c.patience/c.patienceMax);
+ var tip=Math.round(c.dish.price*(0.1+0.4*tipRatio)*(1+S.decorLv*0.25));
+ var total=c.dish.price+tip;
+ S.coins+=total;dayEarned+=total;dayServed++;S.totalServed++;
+ gainXP(10+Math.round(c.dish.price/4));
+ spawnFloat(c,"+"+total+" 🪙","coinFly");sndCoin();
+ save();renderHUD();leaveCust(c,true);
+}
+function gainXP(n){
+ S.xp+=n;
+ while(S.xp>=xpNeed()){S.xp-=xpNeed();S.level++;
+   var nd=DISHES.filter(function(d){return d.lv===S.level});
+   toast("🎉 升到 Lv."+S.level+"！"+(nd.length?"解锁新菜 "+nd[0].icon+" "+nd[0].name:"店铺更受欢迎啦"));
+   beep(784,.15);setTimeout(function(){beep(1046,.2)},130);
+ }
+}
+function renderTray(){
+ var ready=customers.filter(function(c){return c.state==="ready"});
+ var tray=$("tray");tray.innerHTML="";
+ if(!ready.length){tray.innerHTML='<div class="trayEmpty">🍽️ 出餐口：做好的菜会出现在这里，点一下就上菜</div>';return;}
+ ready.forEach(function(c){
+   var b=document.createElement("button");b.className="trayChip";
+   b.textContent=c.dish.icon+" "+c.dish.name+" → 上菜";
+   b.onclick=function(){serve(c)};tray.appendChild(b);
+ });
+}
+
+/* shop & menu */
+var UPGRADES=[
+ {key:"table",icon:"🪑",name:"新增餐桌",desc:function(){return "当前 "+S.tables+" 张桌，最多 6 张。桌子越多，同时接待的客人越多。"},
+  cost:function(){return S.tables>=6?null:(S.tables===4?150:260)},
+  apply:function(){S.tables++;renderTables();toast("新桌子摆好啦！现在有 "+S.tables+" 张桌 🪑");}},
+ {key:"stove",icon:"🔥",name:"升级灶台",desc:function(){return "当前 Lv."+S.stoveLv+"，每级做菜快 30%。客人等太久会生气走掉哦。"},
+  cost:function(){return [120,210,330][S.stoveLv]||null},
+  apply:function(){S.stoveLv++;toast("灶台升级！做菜更快啦 🔥");}},
+ {key:"waiter",icon:"🧑‍🍳",name:"雇佣服务员",desc:function(){return S.waiter?"服务员已上岗：菜一做好就自动端给客人。":"菜做好后自动上菜，你只管点单开火。"},
+  cost:function(){return S.waiter?null:300},
+  apply:function(){S.waiter=true;renderDecor();toast("服务员上岗啦！以后自动上菜 🧑‍🍳");}},
+ {key:"decor",icon:"🌸",name:"温馨装修",desc:function(){return "当前 Lv."+S.decorLv+"，每级小费 +25%，店里也会多些花花草草。"},
+  cost:function(){return [100,190,300][S.decorLv]||null},
+  apply:function(){S.decorLv++;renderDecor();toast("店里更温馨啦，小费变多 🌸");}}
+];
+function renderShop(){
+ $("shopCoins").textContent=S.coins;
+ var w=$("shopList");w.innerHTML="";
+ UPGRADES.forEach(function(u){
+   var cost=u.cost();
+   var div=document.createElement("div");div.className="shopItem";
+   div.innerHTML='<div class="ic">'+u.icon+'</div><div><div class="tt">'+u.name+'</div><div class="dd">'+u.desc()+'</div></div>';
+   var b=document.createElement("button");b.className="buyBtn";
+   if(cost===null){b.textContent="已满级 ✓";b.disabled=true;}
+   else{b.textContent="🪙 "+cost;b.disabled=S.coins<cost;
+     b.onclick=function(){if(S.coins<cost)return;S.coins-=cost;u.apply();save();renderHUD();renderShop();sndCoin();};}
+   div.appendChild(b);w.appendChild(div);
+ });
+}
+function openShop(){renderShop();$("shopOv").classList.add("on")}
+function renderMenu(){
+ var w=$("dishGrid");w.innerHTML="";
+ DISHES.forEach(function(d){
+   var locked=d.lv>S.level;
+   var div=document.createElement("div");div.className="dishCard"+(locked?" locked":"");
+   div.innerHTML='<div class="ic">'+(locked?"🔒":d.icon)+'</div><div class="nm">'+d.name+'</div><div class="mt">'
+     +(locked?("Lv."+d.lv+" 解锁"):("🪙 "+d.price+" · ⏱️ "+d.cook+" 秒<br>"+d.desc))+'</div>';
+   w.appendChild(div);
+ });
+}
+
+/* day flow */
+function startDay(){
+ dayTime=DAY_LEN;dayEarned=0;dayServed=0;dayAngry=0;spawnIn=0.5;running=true;dayEnding=false;paused=false;
+ $("pauseBtn").textContent="⏸️";
+ customers.slice().forEach(removeCust);customers=[];
+ stoves=[{cust:null,prog:0,dur:0},{cust:null,prog:0,dur:0}];
+ [0,1].forEach(function(i){$("stove"+i).classList.remove("cooking")});
+ renderTables();renderDecor();renderHUD();renderTray();
+ setTimeout(function(){if(running&&!dayEnding)spawnCustomer();},700);
+ hint("🌤️ 第 "+S.day+" 天开门营业！目标赚 "+goal()+" 🪙，点客人头顶的菜开火");
+}
+function settle(){
+ running=false;
+ var met=dayEarned>=goal();
+ var bonus=met?50:0;
+ if(bonus){S.coins+=bonus;}
+ var stars=dayServed===0?1:(met?(dayAngry===0?3:2):(dayAngry<=1?2:1));
+ $("sDay").textContent=S.day;
+ $("sStars").textContent="⭐".repeat(stars)+"☆".repeat(3-stars);
+ $("settleRows").innerHTML=
+   '<div class="settleRow"><span>🍽️ 接待客人</span><span>'+dayServed+' 位</span></div>'
+  +'<div class="settleRow"><span>💢 等太久离开</span><span>'+dayAngry+' 位</span></div>'
+  +'<div class="settleRow"><span>🪙 今日收入</span><span>'+dayEarned+' / 目标 '+goal()+'</span></div>'
+  +(met?'<div class="settleRow"><span>🎉 达成目标奖励</span><span>+'+bonus+' 🪙</span></div>'
+       :'<div class="settleRow"><span>🎯 还差一点</span><span>明天加油！</span></div>')
+  +'<div class="settleRow"><span>⭐ 店铺等级</span><span>Lv.'+S.level+'（经验 '+S.xp+'/'+xpNeed()+'）</span></div>'
+  +'<div class="settleRow"><span>💰 金币余额</span><span>'+S.coins+' 🪙</span></div>';
+ S.day++;save();renderHUD();
+ $("settleOv").classList.add("on");
+ if(met)sndCoin();
+}
+
+/* main loop */
+var last=Date.now();
+setInterval(function(){
+ var dt=0.1;
+ if(paused||!running)return;
+ if(dayTime>0){dayTime-=dt;if(dayTime<=0){dayTime=0;dayEnding=true;hint("🌙 快打烊啦，把店里的客人招待完就结算");}}
+ else if(dayEnding&&customers.length===0){settle();return;}
+ if(!dayEnding){spawnIn-=dt;
+   if(spawnIn<=0){spawnCustomer();spawnIn=Math.max(2.6,5.2-S.level*0.25)+Math.random()*2.2;}}
+ stoves.forEach(function(st,i){if(st.cust){st.prog+=dt;
+   $("stove"+i).querySelector(".cookbar i").style.width=Math.min(100,st.prog/st.dur*100)+"%";
+   if(st.prog>=st.dur)finishCook(i);}});
+ customers.slice().forEach(function(c){
+   if(c.state==="wait"||c.state==="cooking"||c.state==="ready"){
+     c.patience-=dt;
+     var bar=c.el.querySelector(".patience i");
+     var r=Math.max(0,c.patience/c.patienceMax);
+     bar.style.width=r*100+"%";bar.style.background=r>.5?"#7ed491":(r>.25?"#ffb84d":"#ff6b6b");
+     if(c.patience<=0){
+       if(c.state==="cooking"&&c.stove!==undefined){stoves[c.stove]={cust:null,prog:0,dur:0};$("stove"+c.stove).classList.remove("cooking");}
+       dayAngry++;sndBad();toast("客人等太久，生气走啦 💢");leaveCust(c,false);renderTray();
+     }
+   }else if(c.state==="eat"){c.eatT-=dt;if(c.eatT<=0)payAndLeave(c);}
+ });
+ renderHUD();
+},100);
+
+/* controls */
+$("cookBtn").onclick=cookNext;
+$("shopBtn").onclick=openShop;
+$("menuBtn").onclick=function(){renderMenu();$("menuOv").classList.add("on")};
+$("stove0").onclick=cookNext;$("stove1").onclick=cookNext;
+$("pauseBtn").onclick=function(){if(!running)return;paused=true;$("pauseBtn").textContent="▶️";$("pauseOv").classList.add("on")};
+$("resumeBtn").onclick=function(){paused=false;$("pauseBtn").textContent="⏸️";$("pauseOv").classList.remove("on")};
+$("soundBtn").onclick=function(){S.sound=!S.sound;save();renderHUD();if(S.sound)sndPop()};
+$("nextDayBtn").onclick=function(){$("settleOv").classList.remove("on");startDay()};
+$("resetBtn").onclick=function(){
+ S={coins:80,level:1,xp:0,day:1,tables:4,stoveLv:0,waiter:false,decorLv:0,totalServed:0,sound:S.sound};
+ save();$("shopOv").classList.remove("on");startDay();toast("新店开张！从头开始 ☁️");
+};
+document.querySelectorAll("[data-close]").forEach(function(b){
+ b.onclick=function(){$(b.getAttribute("data-close")).classList.remove("on")};
+});
+document.querySelectorAll(".overlay").forEach(function(ov){
+ ov.addEventListener("click",function(e){if(e.target===ov&&ov.id!=="settleOv")ov.classList.remove("on")});
+});
+
+startDay();
+if(S.day>1||S.level>1||S.totalServed>0)toast("欢迎回来！☁️ 第 "+S.day+" 天 · Lv."+S.level+" · 已接待 "+S.totalServed+" 位客人");
+</script>
+</body>
+</html>
